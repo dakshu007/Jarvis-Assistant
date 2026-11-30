@@ -1,0 +1,1 @@
+# Permissions module consumer rules

@@ -1,0 +1,1 @@
+# Network consumer proguard rules

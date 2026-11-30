@@ -1,0 +1,1 @@
+# Memory engine consumer rules

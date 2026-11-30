@@ -1,0 +1,42 @@
+# Gradle & Android build outputs
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+*/build/
+*/*/build/
+captures/
+.externalNativeBuild
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.log
+
+# Keystores, signing & secrets - NEVER commit credentials
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+secrets.properties
+google-services.json
+.env
+.env.*
+
+# Test & coverage outputs
+**/build/reports/
+**/build/test-results/
+*.exec
+*.ec
+
+# OS & Editor files
+Thumbs.db
+.vscode/
+*.swp
+*.swo

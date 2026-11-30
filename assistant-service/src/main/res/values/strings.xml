@@ -1,0 +1,3 @@
+<resources>
+    <string name="jarvis_accessibility_description">Optional bounded UI interaction for JARVIS. Strictly ignores passwords, OTPs, permission prompts, and banking apps. Only executes when you explicitly trigger a UI action.</string>
+</resources>

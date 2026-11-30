@@ -1,0 +1,111 @@
+name: Android CI Build & APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build, Lint, Test & Package APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses & install API 37
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests across all modules
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Run Android Lint
+        run: ./gradlew :app:lintDebug --stacktrace
+
+      - name: Assemble Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Prepare Debug APK artifact & checksums
+        run: |
+          mkdir -p artifacts/reports artifacts/checksums
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/JARVIS-Android-Debug.apk
+          find . -path "*/build/reports/tests/*" -o -path "*/build/reports/lint-results*" | xargs -I{} cp -r {} artifacts/reports/ 2>/dev/null || true
+          (cd artifacts && sha256sum JARVIS-Android-Debug.apk > checksums/SHA256SUMS.txt)
+
+      - name: Decode keystore & assemble signed Release APK (if secrets configured)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+          export ANDROID_KEYSTORE_PATH=/tmp/release.keystore
+          ./gradlew :app:assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk artifacts/JARVIS-Android-Release.apk
+          (cd artifacts && sha256sum JARVIS-Android-Release.apk >> checksums/SHA256SUMS.txt)
+          rm -f /tmp/release.keystore
+
+      - name: Upload JARVIS-Android-Debug.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-Debug.apk
+          path: artifacts/JARVIS-Android-Debug.apk
+          if-no-files-found: error
+
+      - name: Upload JARVIS-Android-Release.apk (when signed)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-Release.apk
+          path: artifacts/JARVIS-Android-Release.apk
+          if-no-files-found: warn
+
+      - name: Upload JARVIS-Test-Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Test-Reports
+          path: |
+            **/build/reports/tests/
+            **/build/reports/lint-results*
+          if-no-files-found: warn
+
+      - name: Upload JARVIS-Build-Checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Build-Checksums
+          path: artifacts/checksums/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Write Build Summary
+        run: |
+          echo "## J.A.R.V.I.S. Android CI Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Debug APK:** \`JARVIS-Android-Debug.apk\` ($(du -h artifacts/JARVIS-Android-Debug.apk | cut -f1))" >> $GITHUB_STEP_SUMMARY
+          echo "- **SHA-256 Checksums:**" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat artifacts/checksums/SHA256SUMS.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY

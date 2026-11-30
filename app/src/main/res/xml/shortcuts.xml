@@ -1,0 +1,26 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="voice_mode"
+        android:enabled="true"
+        android:icon="@drawable/ic_jarvis_launcher"
+        android:shortcutShortLabel="@string/shortcut_voice">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.jarvis.assistant"
+            android:targetClass="com.jarvis.assistant.MainActivity">
+            <extra android:name="extra_open_voice_mode" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="chat_mode"
+        android:enabled="true"
+        android:icon="@drawable/ic_jarvis_launcher"
+        android:shortcutShortLabel="@string/shortcut_chat">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.jarvis.assistant"
+            android:targetClass="com.jarvis.assistant.MainActivity">
+            <extra android:name="extra_open_tab" android:value="chat" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">JARVIS AI</string>
+    <string name="widget_description">Quick-launch JARVIS Voice &amp; Status</string>
+    <string name="shortcut_voice">Talk to JARVIS</string>
+    <string name="shortcut_focus">Start Focus Session</string>
+    <string name="shortcut_chat">Ask JARVIS</string>
+</resources>
