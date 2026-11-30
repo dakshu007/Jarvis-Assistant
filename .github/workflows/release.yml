@@ -52,38 +52,42 @@ jobs:
       - name: Assemble Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Package release assets
-        run: |
-          mkdir -p release-assets
-          cp app/build/outputs/apk/debug/app-debug.apk release-assets/JARVIS-Android-Debug.apk
-          (cd release-assets && sha256sum JARVIS-Android-Debug.apk > SHA256SUMS.txt)
-
-      - name: Build Signed Release APK (if signing secrets configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Package release assets & optional signed release APK
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
-          export ANDROID_KEYSTORE_PATH=/tmp/release.keystore
-          ./gradlew :app:assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk release-assets/JARVIS-Android-Release.apk
-          (cd release-assets && sha256sum JARVIS-Android-Release.apk >> SHA256SUMS.txt)
-          rm -f /tmp/release.keystore
+          mkdir -p release-assets
+          cp app/build/outputs/apk/debug/app-debug.apk release-assets/JARVIS-Android-Debug.apk
+          (cd release-assets && sha256sum JARVIS-Android-Debug.apk > SHA256SUMS.txt)
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+            export ANDROID_KEYSTORE_PATH=/tmp/release.keystore
+            ./gradlew :app:assembleRelease --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk release-assets/JARVIS-Android-Release.apk
+            (cd release-assets && sha256sum JARVIS-Android-Release.apk >> SHA256SUMS.txt)
+            rm -f /tmp/release.keystore
+          fi
 
       - name: Publish GitHub Release with direct APK download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
         run: |
           TAG_NAME="${GITHUB_REF_NAME}"
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            TAG_NAME="${{ github.event.inputs.tag }}"
+            TAG_NAME="${INPUT_TAG}"
             git tag -f "$TAG_NAME"
             git push -f origin "$TAG_NAME"
           fi
-          gh release create "$TAG_NAME" release-assets/* \
-            --title "J.A.R.V.I.S. Android $TAG_NAME" \
-            --notes "Automated verified build of J.A.R.V.I.S. Personal AI Android Assistant. Includes installable JARVIS-Android-Debug.apk (and signed release APK when signing secrets are configured) plus SHA256SUMS.txt." \
-            --clobber || gh release upload "$TAG_NAME" release-assets/* --clobber
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" release-assets/* --clobber
+          else
+            gh release create "$TAG_NAME" release-assets/* \
+              --title "J.A.R.V.I.S. Android $TAG_NAME" \
+              --notes "Automated verified build of J.A.R.V.I.S. Personal AI Android Assistant. Includes installable JARVIS-Android-Debug.apk (and signed release APK when signing secrets are configured) plus SHA256SUMS.txt."
+          fi

@@ -48,25 +48,30 @@ jobs:
 
       - name: Prepare Debug APK artifact & checksums
         run: |
-          mkdir -p artifacts/reports artifacts/checksums
+          mkdir -p artifacts/checksums
           cp app/build/outputs/apk/debug/app-debug.apk artifacts/JARVIS-Android-Debug.apk
-          find . -path "*/build/reports/tests/*" -o -path "*/build/reports/lint-results*" | xargs -I{} cp -r {} artifacts/reports/ 2>/dev/null || true
           (cd artifacts && sha256sum JARVIS-Android-Debug.apk > checksums/SHA256SUMS.txt)
 
-      - name: Decode keystore & assemble signed Release APK (if secrets configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Assemble signed Release APK (if secrets configured)
+        id: sign
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
-          export ANDROID_KEYSTORE_PATH=/tmp/release.keystore
-          ./gradlew :app:assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk artifacts/JARVIS-Android-Release.apk
-          (cd artifacts && sha256sum JARVIS-Android-Release.apk >> checksums/SHA256SUMS.txt)
-          rm -f /tmp/release.keystore
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+            export ANDROID_KEYSTORE_PATH=/tmp/release.keystore
+            ./gradlew :app:assembleRelease --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk artifacts/JARVIS-Android-Release.apk
+            (cd artifacts && sha256sum JARVIS-Android-Release.apk >> checksums/SHA256SUMS.txt)
+            rm -f /tmp/release.keystore
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets not configured; skipping release APK."
+          fi
 
       - name: Upload JARVIS-Android-Debug.apk
         uses: actions/upload-artifact@v4
@@ -76,7 +81,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload JARVIS-Android-Release.apk (when signed)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: steps.sign.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: JARVIS-Android-Release.apk
@@ -102,10 +107,10 @@ jobs:
 
       - name: Write Build Summary
         run: |
-          echo "## J.A.R.V.I.S. Android CI Build Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **Debug APK:** \`JARVIS-Android-Debug.apk\` ($(du -h artifacts/JARVIS-Android-Debug.apk | cut -f1))" >> $GITHUB_STEP_SUMMARY
-          echo "- **SHA-256 Checksums:**" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cat artifacts/checksums/SHA256SUMS.txt >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "## J.A.R.V.I.S. Android CI Build Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Debug APK:** \`JARVIS-Android-Debug.apk\` ($(du -h artifacts/JARVIS-Android-Debug.apk | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **SHA-256 Checksums:**" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat artifacts/checksums/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
