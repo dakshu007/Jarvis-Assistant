@@ -2,6 +2,11 @@
 
 All notable changes to J.A.R.V.I.S. Android Assistant are documented in this file.
 
+## [1.0.1] - 2026-11-30
+### Added / Changed
+- Split `:app` into `standard` (sideload-compatible with Google Play Protect Enhanced Fraud Protection) and `full` (power-user flavor retaining `READ_SMS`, `SEND_SMS`, `READ_CALL_LOG`, `SYSTEM_ALERT_WINDOW`, `JarvisNotificationListenerService`, and `JarvisAccessibilityService`).
+- Updated CI and Release workflows to test, lint, and publish both `JARVIS-Android-Standard-Debug.apk` and `JARVIS-Android-Full-PowerUser-Debug.apk`.
+
 ## [1.0.0] - 2026-11-30
 ### Added
 - Multi-module Clean Architecture across 22 Gradle modules (`:app`, `:core:*`, `:*engine`, `:device-control`, `:assistant-service`, `:feature:*`).

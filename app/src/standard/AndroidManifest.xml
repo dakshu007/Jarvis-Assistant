@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Play Protect Enhanced Fraud Protection & Play-policy compliance:
+         Strip restricted SMS, Call Log, Overlay, NotificationListener, and AccessibilityService
+         declarations from the Standard sideloadable build. Official intents & fallbacks remain active. -->
+    <uses-permission android:name="android.permission.READ_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+
+    <application>
+        <service
+            android:name="com.jarvis.service.JarvisAccessibilityService"
+            tools:node="remove" />
+        <service
+            android:name="com.jarvis.notification.JarvisNotificationListenerService"
+            tools:node="remove" />
+        <service
+            android:name="com.jarvis.service.JarvisFloatingBubbleService"
+            tools:node="remove" />
+    </application>
+</manifest>

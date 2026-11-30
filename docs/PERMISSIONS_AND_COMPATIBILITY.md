@@ -1,5 +1,16 @@
 # Permissions, OEM Compatibility & Feature Matrix
 
+## Distribution Flavors & Google Play Protect Enhanced Fraud Protection
+
+On Android 14+ (and regions with Google Play Protect Enhanced Fraud Protection enabled), sideloading APKs from a web browser or file manager (`My Files`) is **automatically hard-blocked** if the APK declares any of Google's 4 Enhanced Fraud Protection permissions:
+- `READ_SMS` / `RECEIVE_SMS`
+- `BIND_NOTIFICATION_LISTENER_SERVICE`
+- `BIND_ACCESSIBILITY_SERVICE`
+
+To respect platform security policies without asking users to disable Play Protect, J.A.R.V.I.S. provides two flavors:
+1. **`standard` (`JARVIS-Android-Standard-Debug.apk` — Recommended for Direct Phone Install):** Removes `READ_SMS`, `SEND_SMS`, `READ_CALL_LOG`, `JarvisNotificationListenerService`, and `JarvisAccessibilityService` from the merged manifest while preserving all core voice, Claude AI, ElevenLabs, Porcupine wake word, contacts/calling (`Call Mom`), WhatsApp/Telegram/email/SMS draft intents, apps, flashlight, volume, DND, alarms/timers, calendar, media controls, Maps, Knowledge Vault, OCR/Vision, Automation Studio, Focus Guardian, and Meeting Mode features.
+2. **`full` (`JARVIS-Android-Full-PowerUser-Debug.apk`):** Includes direct `READ_SMS`/`SEND_SMS`, `READ_CALL_LOG`, `JarvisNotificationListenerService`, and optional `JarvisAccessibilityService` for personal power users installing via `adb install`.
+
 ## Permission Handling & Fallbacks
 
 | Permission / Role | Purpose | Graceful Fallback When Denied |

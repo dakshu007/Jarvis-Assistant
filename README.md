@@ -18,13 +18,18 @@ J.A.R.V.I.S. (*Just A Rather Very Intelligent System*) is a native, voice-first 
 
 ## Quick Start
 
-### 1. Build Locally
+### 1. Choose Your Build Flavor & Build Locally
+- **`standard` (Recommended for phone sideloading):** Play Protect Enhanced Fraud Protection compatible; strips `READ_SMS`, `SEND_SMS`, `READ_CALL_LOG`, `NotificationListenerService`, and `AccessibilityService` while retaining full voice, AI, calling, apps, hardware, automation, and official intent fallbacks.
+- **`full` (Power-User / ADB):** Includes direct SMS, Call Log, Notification Listener, and optional Accessibility UI automation (`adb install` recommended on Android 14+ devices with Enhanced Fraud Protection).
+
 - **Requirements:** JDK 17, Android SDK Platform 37 (`platforms;android-37.0`), Build-Tools 37.0.0.
-- Run tests and assemble the debug APK:
+- Run tests and assemble both flavor APKs:
 ```bash
-./gradlew testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew testStandardDebugUnitTest :app:lintStandardDebug :app:assembleStandardDebug :app:assembleFullDebug
 ```
-- Output APK: `app/build/outputs/apk/debug/app-debug.apk`
+- Output APKs:
+  - `app/build/outputs/apk/standard/debug/app-standard-debug.apk`
+  - `app/build/outputs/apk/full/debug/app-full-debug.apk`
 
 ### 2. Configure API Keys (On-Device Only — Never Hardcoded)
 Launch the app and open the **10-step Setup Wizard** (or **Settings -> AI & Voice**):

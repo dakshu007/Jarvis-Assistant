@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v1.0.1)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 permissions:
   contents: write
@@ -46,13 +46,13 @@ jobs:
 
       - name: Run unit tests & lint
         run: |
-          ./gradlew testDebugUnitTest --stacktrace
-          ./gradlew :app:lintDebug --stacktrace
+          ./gradlew testStandardDebugUnitTest --stacktrace
+          ./gradlew :app:lintStandardDebug --stacktrace
 
-      - name: Assemble Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Assemble Standard & Full Debug APKs
+        run: ./gradlew :app:assembleStandardDebug :app:assembleFullDebug --stacktrace
 
-      - name: Package release assets & optional signed release APK
+      - name: Package release assets & optional signed release APKs
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -60,19 +60,21 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p release-assets
-          cp app/build/outputs/apk/debug/app-debug.apk release-assets/JARVIS-Android-Debug.apk
-          (cd release-assets && sha256sum JARVIS-Android-Debug.apk > SHA256SUMS.txt)
+          cp app/build/outputs/apk/standard/debug/app-standard-debug.apk release-assets/JARVIS-Android-Standard-Debug.apk
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk release-assets/JARVIS-Android-Full-PowerUser-Debug.apk
+          (cd release-assets && sha256sum JARVIS-Android-Standard-Debug.apk JARVIS-Android-Full-PowerUser-Debug.apk > SHA256SUMS.txt)
 
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
             export ANDROID_KEYSTORE_PATH=/tmp/release.keystore
-            ./gradlew :app:assembleRelease --stacktrace
-            cp app/build/outputs/apk/release/app-release.apk release-assets/JARVIS-Android-Release.apk
-            (cd release-assets && sha256sum JARVIS-Android-Release.apk >> SHA256SUMS.txt)
+            ./gradlew :app:assembleStandardRelease :app:assembleFullRelease --stacktrace
+            cp app/build/outputs/apk/standard/release/app-standard-release.apk release-assets/JARVIS-Android-Standard-Release.apk
+            cp app/build/outputs/apk/full/release/app-full-release.apk release-assets/JARVIS-Android-Full-PowerUser-Release.apk
+            (cd release-assets && sha256sum JARVIS-Android-Standard-Release.apk JARVIS-Android-Full-PowerUser-Release.apk >> SHA256SUMS.txt)
             rm -f /tmp/release.keystore
           fi
 
-      - name: Publish GitHub Release with direct APK download
+      - name: Publish GitHub Release with direct APK downloads
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ github.event.inputs.tag }}
@@ -89,5 +91,5 @@ jobs:
           else
             gh release create "$TAG_NAME" release-assets/* \
               --title "J.A.R.V.I.S. Android $TAG_NAME" \
-              --notes "Automated verified build of J.A.R.V.I.S. Personal AI Android Assistant. Includes installable JARVIS-Android-Debug.apk (and signed release APK when signing secrets are configured) plus SHA256SUMS.txt."
+              --notes "Download JARVIS-Android-Standard-Debug.apk for direct phone installation (Google Play Protect Enhanced Fraud Protection compatible; strips READ_SMS, NotificationListener, AccessibilityService while keeping official intents & fallbacks). Use JARVIS-Android-Full-PowerUser-Debug.apk via adb install if you want experimental AccessibilityService, Notification Listener, and direct SMS permissions."
           fi
